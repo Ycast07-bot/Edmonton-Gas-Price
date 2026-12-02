@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Edmonton Gas Prices: Trend, Forecast and the November Drop (Example)</title>
+<style>
+:root{--bg:#f6f7f4;--card:#fff;--ink:#15211f;--mute:#5b6866;--line:#d9dfdb;--teal:#0f6b5c;--amber:#c9821a;--red:#b3402e;--blue:#3a5a9b;--warn:#fff4d6;--warnink:#5a3d00;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#101716;--card:#182321;--ink:#e8efec;--mute:#9fb0ab;--line:#2c3b38;--teal:#4fc3ad;--amber:#e6a64a;--red:#e57a67;--blue:#8fa9e0;--warn:#3a2f10;--warnink:#f3d99a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101716;--card:#182321;--ink:#e8efec;--mute:#9fb0ab;--line:#2c3b38;--teal:#4fc3ad;--amber:#e6a64a;--red:#e57a67;--blue:#8fa9e0;--warn:#3a2f10;--warnink:#f3d99a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 48px}
+h1,h2{font-family:Georgia,"Times New Roman",serif;line-height:1.2}
+h1{font-size:2rem;margin:.2em 0}h2{font-size:1.3rem;margin:1.6em 0 .4em}
+.sub{color:var(--mute);margin:0 0 1em}
+.banner{background:var(--warn);color:var(--warnink);border-radius:8px;padding:12px 14px;margin:14px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:12px 0}
+.chart{position:relative;height:300px}
+.src{font-size:.85rem;color:var(--mute);margin:8px 0 0}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.big{font-family:Georgia,serif;font-size:2.4rem;color:var(--teal);margin:0}
+.rec{border-left:4px solid var(--teal)}
+details{margin:8px 0}summary{cursor:pointer;font-weight:600}
+li{margin:.25em 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Edmonton gas prices: trend, forecast and the November drop</h1>
+<p class="sub">MGTS103 example project. Question: how have Edmonton gas prices changed, how do they compare with Calgary, Vancouver and Toronto, why did they fall in November 2026, and what should a commuter budget for next month?</p>
+
+<div class="banner"><strong>Read this first.</strong> Charts 1 to 4 use <strong>synthetic sample data</strong> that only imitates the shape of Statistics Canada Table 18-10-0001-01. Do not cite those numbers. To use this as your own report, replace the sample block in the script with your real CSV values and everything (charts, forecasts, errors, recommendation) recalculates. Chart 5 uses real figures I found online on 2 December 2026, listed with their sources below it.</div>
+
+<h2>Data and preparation</h2>
+<div class="card">
+<ul>
+<li><strong>Series A (monthly trend):</strong> Statistics Canada Table 18-10-0001-01, regular unleaded gasoline, cents per litre (¢/L), monthly averages, Jan 2021 to Oct 2026, 4 cities, <span id="n"></span> months each. Sample data here.</li>
+<li><strong>Series B (November drop):</strong> daily reported prices from public price trackers. Crowd-sourced, a different measure from Series A, so it is never plotted on the same chart.</li>
+<li><strong>Cleaning rules:</strong> check for missing months (none allowed in the forecast window), duplicates, and mixed units or fuel types. Keep one fuel type and one unit throughout.</li>
+</ul>
+</div>
+
+<h2>Chart 1: Edmonton monthly price</h2>
+<div class="card"><div class="chart"><canvas id="c1"></canvas></div>
+<p class="src">Source: sample data. Line chart because the question is about change over time.</p>
+<p id="t1"></p></div>
+
+<h2>Chart 2: Edmonton versus other cities</h2>
+<div class="card"><div class="chart"><canvas id="c2"></canvas></div>
+<p class="src">Source: sample data. Same fuel, unit and months for every city.</p></div>
+
+<h2>Chart 3: Average price by city, last 12 months</h2>
+<div class="card"><div class="chart"><canvas id="c3"></canvas></div>
+<p class="src">Source: sample data. Bars start at zero so the size of the gaps is not exaggerated.</p>
+<p id="t3"></p></div>
+
+<h2>Chart 4: Forecast test on the last 6 months</h2>
+<div class="card"><div class="chart"><canvas id="c4"></canvas></div>
+<p class="src">Each forecast uses only earlier months (one step ahead). “Next” is the forecast for the month after the data ends.</p>
+<div class="wrap"><table id="mt"></table></div>
+<p class="src">Error = actual − forecast. MAD = average absolute error. MAPE = average absolute error as a percent of actual. Tracking signal = sum of errors ÷ MAD; beyond ±4 suggests a method is biased.</p></div>
+
+<h2>Chart 5: The November 2026 drop (real reported prices)</h2>
+<div class="card"><div class="chart"><canvas id="c5"></canvas></div>
+<p class="src">Line: one Costco station (#656, west Edmonton), jack.bio price history, 2 to 23 Nov. Points: citywide reported averages, 2 Nov (Alberta Radio), 12 Nov and 30 Nov (CheapGasEdmonton.ca, community-reported). Different sources and methods, so read them as direction, not precise values.</p>
+<p id="t5"></p></div>
+
+<h2>Recommendation</h2>
+<div class="card rec" id="rec"></div>
+
+<h2>Limitations</h2>
+<div class="card"><ul>
+<li>Monthly averages hide fast moves. In a month where prices fall steadily, the monthly average sits well above the end-of-month price.</li>
+<li>Crowd-sourced prices are not official statistics, and one station is not the city.</li>
+<li>The data cannot explain why prices fell. Look up the cause (crude and wholesale prices, policy) in a news source before stating one.</li>
+<li>A forecast is an estimate, not a guarantee. Holdout errors come from only 6 months.</li>
+</ul></div>
+
+<h2>Project record (Steps 1 to 6)</h2>
+<div class="card">
+<details><summary>Step 1 and 2: requirements</summary>
+<ul><li>Question, audience, data A and B, cleaning rules, 5 charts with a stated purpose each.</li>
+<li>Methods: naive, 3-month moving average, exponential smoothing (α = 0.3); MAD, MAPE, tracking signal.</li>
+<li>Checks: plotted values match the CSV, same units for all cities, bars start at zero, labeled axes and sources.</li></ul></details>
+<details><summary>Step 4: second-AI review log (fill in with your real review)</summary>
+<div class="wrap"><table><tr><th>Issue found</th><th>Severity</th><th>Fix made</th><th>How I verified</th><th>Remaining limit</th></tr>
+<tr><td>(example) Chart axis not labeled with units</td><td>Medium</td><td>Added ¢/L label</td><td>Viewed chart</td><td>None</td></tr>
+<tr><td>(your issue here)</td><td></td><td></td><td></td><td></td></tr></table></div></details>
+<details><summary>Step 5: publish on GitHub Pages</summary>
+<ol><li>Create a free account at github.com.</li><li>New repository, public, any name.</li><li>Add file, Upload files, choose index.html, Commit.</li><li>Settings, Pages, deploy from the main branch.</li><li>Wait a couple of minutes, then open the link in a private window and on your phone.</li></ol></details>
+<details><summary>Step 6: 7-minute presentation outline</summary>
+<p>Question (45 s), data (45 s), live demo of charts (2.5 min), forecast and error (1 min), recommendation and limitations (45 s), how AI review improved the work (1 min).</p></details>
+</div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+// ===== SAMPLE DATA BLOCK: replace with your real monthly values (¢/L) =====
+const N = 70, months = [];
+for (let i = 0; i < N; i++) months.push((2021 + Math.floor(i / 12)) + "-" + String((i % 12) + 1).padStart(2, "0"));
+const anchors = [[0,108],[12,135],[17,172],[24,142],[36,138],[48,132],[60,145],[69,155.5]];
+let seed = 7;
+const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296 - 0.5; };
+function base(i) { for (let k = 1; k < anchors.length; k++) { if (i <= anchors[k][0]) { const a = anchors[k-1], b = anchors[k]; return a[1] + (b[1] - a[1]) * (i - a[0]) / (b[0] - a[0]); } } return 155.5; }
+const offs = { Edmonton: 0, Calgary: 1.5, Toronto: 11, Vancouver: 27 };
+const P = {};
+for (const c in offs) { P[c] = []; for (let i = 0; i < N; i++) P[c].push(Math.round((base(i) + offs[c] + 3 * Math.sin(2 * Math.PI * (i % 12) / 12) + 4 * rnd()) * 10) / 10); }
+// ===== END SAMPLE DATA BLOCK =====
+
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const col = { Edmonton: css("--teal"), Calgary: css("--amber"), Toronto: css("--blue"), Vancouver: css("--red") };
+Chart.defaults.color = css("--mute"); Chart.defaults.borderColor = css("--line");
+Chart.defaults.maintainAspectRatio = false;
+const ax = (t) => ({ title: { display: true, text: t } });
+const avg = a => a.reduce((s, x) => s + x, 0) / a.length;
+const f1 = x => x.toFixed(1);
+document.getElementById("n").textContent = N;
+
+const E = P.Edmonton;
+new Chart(c1, { type: "line", data: { labels: months, datasets: [{ label: "Edmonton regular (¢/L)", data: E, borderColor: col.Edmonton, pointRadius: 0, tension: .2 }] },
+  options: { scales: { x: { ...ax("Month"), ticks: { maxTicksLimit: 8 } }, y: ax("Cents per litre") } } });
+const iMax = E.indexOf(Math.max(...E)), iMin = E.indexOf(Math.min(...E));
+t1.textContent = `In the sample, Edmonton peaks at ${f1(E[iMax])} ¢/L in ${months[iMax]} and bottoms at ${f1(E[iMin])} ¢/L in ${months[iMin]}; the latest month is ${f1(E[N-1])} ¢/L.`;
+
+new Chart(c2, { type: "line", data: { labels: months, datasets: Object.keys(P).map(c => ({ label: c, data: P[c], borderColor: col[c], pointRadius: 0, tension: .2 })) },
+  options: { scales: { x: { ...ax("Month"), ticks: { maxTicksLimit: 8 } }, y: ax("Cents per litre") } } });
+
+const cities = Object.keys(P), last12 = cities.map(c => avg(P[c].slice(N - 12)));
+new Chart(c3, { type: "bar", data: { labels: cities, datasets: [{ label: "12-month average (¢/L)", data: last12.map(x => +f1(x)), backgroundColor: cities.map(c => col[c]) }] },
+  options: { plugins: { legend: { display: false } }, scales: { y: { ...ax("Cents per litre"), beginAtZero: true } } } });
+t3.textContent = "Gap versus Edmonton: " + cities.slice(1).map((c, i) => `${c} ${last12[i+1] - last12[0] >= 0 ? "+" : ""}${f1(last12[i+1] - last12[0])} ¢/L`).join(", ") + ".";
+
+// ---- forecasting (one step ahead; f[t] uses only a[0..t-1]) ----
+function fc(m, a) {
+  const f = []; let es = null;
+  for (let t = 0; t < a.length; t++) {
+    if (m === "naive") f[t] = t >= 1 ? a[t-1] : null;
+    else if (m === "ma3") f[t] = t >= 3 ? (a[t-1] + a[t-2] + a[t-3]) / 3 : null;
+    else if (t === 0) f[t] = null;
+    else if (t === 1) { es = a[0]; f[t] = es; }
+    else { es = 0.3 * a[t-1] + 0.7 * es; f[t] = es; }
+  }
+  return f;
+}
+const meth = { naive: "Naive", ma3: "3-month moving average", es: "Exponential smoothing (α = 0.3)" };
+const H = 6, res = {};
+for (const m in meth) {
+  const f = fc(m, E.concat([0])); let rs = 0, ab = 0, pc = 0;
+  for (let t = N - H; t < N; t++) { const e = E[t] - f[t]; rs += e; ab += Math.abs(e); pc += Math.abs(e) / E[t] * 100; }
+  const mad = ab / H; res[m] = { f, mad, mape: pc / H, ts: mad ? rs / mad : 0, next: f[N] };
+}
+const ds = [{ label: "Actual", data: E.slice(N - 12).concat([null]), borderColor: col.Edmonton, borderWidth: 3 }];
+const dc = { naive: col.Calgary, ma3: col.Vancouver, es: col.Toronto };
+for (const m in meth) ds.push({ label: meth[m], data: res[m].f.slice(N - 12), borderColor: dc[m], borderDash: [6, 4], pointRadius: 2 });
+new Chart(c4, { type: "line", data: { labels: months.slice(N - 12).concat(["Next"]), datasets: ds }, options: { scales: { x: ax("Month"), y: ax("Cents per litre") } } });
+const best = Object.keys(res).sort((a, b) => res[a].mad - res[b].mad)[0];
+mt.innerHTML = "<tr><th>Method</th><th>MAD (¢/L)</th><th>MAPE (%)</th><th>Tracking signal</th><th>Next-month forecast</th></tr>" +
+  Object.keys(meth).map(m => `<tr><td>${meth[m]}${m === best ? " ★" : ""}</td><td>${f1(res[m].mad)}</td><td>${f1(res[m].mape)}</td><td>${f1(res[m].ts)}</td><td>${f1(res[m].next)}</td></tr>`).join("");
+
+// ---- November (real reported figures, ¢/L) ----
+const costco = [[2,144.9],[4,137.9],[5,127.9],[7,124.9],[10,121.9],[12,119.9],[13,117.9],[15,116.9],[16,114.9],[17,112.9],[21,109.9],[22,105.9],[23,104.9]];
+const city = [[2,151.9],[12,129.6],[30,112.1]];
+new Chart(c5, { type: "scatter", data: { datasets: [
+  { label: "Costco #656 regular", data: costco.map(p => ({ x: p[0], y: p[1] })), showLine: true, borderColor: col.Edmonton, backgroundColor: col.Edmonton },
+  { label: "Citywide reported average", data: city.map(p => ({ x: p[0], y: p[1] })), backgroundColor: col.Calgary, pointRadius: 7, pointStyle: "rectRot" } ] },
+  options: { scales: { x: { ...ax("Day of November 2026"), min: 1, max: 30 }, y: { ...ax("Cents per litre"), min: 90, max: 160 } } } });
+const dC = costco[costco.length-1][1] - costco[0][1], dA = city[2][1] - city[0][1];
+t5.textContent = `Costco #656 fell ${f1(-dC)} ¢/L (${f1(-dC / costco[0][1] * 100)}%) from 2 to 23 Nov. The citywide average fell ${f1(-dA)} ¢/L (${f1(-dA / city[0][1] * 100)}%) from 2 to 30 Nov. Cheapest reported stations were near 95 ¢/L on 30 Nov, about 17 ¢ under the average, which is why you may see “close to $1” prices while the average is near 112 ¢.`;
+
+rec.innerHTML = `<p class="big">${f1(res[best].next)} ¢/L</p>
+<p><strong>Budget for next month (sample data):</strong> ${meth[best]} had the lowest holdout error (MAD ${f1(res[best].mad)} ¢/L), so use ${f1(res[best].next)} ¢/L as the planning price, with a cushion of about ±${f1(res[best].mad)} ¢/L.</p>
+<p><strong>Because of the November drop (real figures):</strong> prices fell about 26% in a month, and a monthly-average forecast lags in a fast fall. For day-to-day fill-ups, check current station prices instead of relying on the monthly forecast, since stations differed by roughly 17 ¢/L on 30 Nov.</p>`;
+</script>
+</body>
+</html>
